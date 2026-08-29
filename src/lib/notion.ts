@@ -327,6 +327,16 @@ function readAreaName(page: any): string {
   return props['area']?.rich_text?.[0]?.plain_text ?? props['area']?.select?.name ?? '';
 }
 
+// 投稿日順ソート用: date プロパティ（無ければページ作成日時）を返す
+function readPostDate(page: any): string {
+  return page.properties?.['date']?.date?.start ?? page.created_time ?? '';
+}
+
+// 投稿日（date プロパティ、無ければ作成日時）の降順で並べ替える
+function sortByPostDateDesc(pages: any[]): any[] {
+  return [...pages].sort((a, b) => readPostDate(b).localeCompare(readPostDate(a)));
+}
+
 function readAreaSlug(page: any): string {
   const props = page.properties;
   const name = readAreaName(page);
@@ -378,18 +388,13 @@ export async function getAreaList(): Promise<AreaSummary[]> {
   return Array.from(map.values());
 }
 
-// URL用slug（ローマ字）でエリア記事を取得する。
+// URL用slug（ローマ字）でエリア記事を取得する。投稿日（date、無ければ作成日時）の降順。
 export async function getAreaArticlesBySlug(slug: string): Promise<AreaArticle[]> {
   if (!process.env.NOTION_AREA_DB) return [];
 
-  const allResults = await queryDatabase(
-    process.env.NOTION_AREA_DB,
-    undefined,
-    [{ timestamp: 'last_edited_time', direction: 'descending' }]
-  );
+  const allResults = await queryDatabase(process.env.NOTION_AREA_DB);
 
-  return allResults
-    .filter((page: any) => readAreaSlug(page) === slug)
+  return sortByPostDateDesc(allResults.filter((page: any) => readAreaSlug(page) === slug))
     .map((page: any) => parseAreaArticle(page));
 }
 
@@ -397,11 +402,8 @@ export async function getAreaArticles(area?: string): Promise<AreaArticle[]> {
   if (!process.env.NOTION_AREA_DB) return [];
 
   // フィルタなしで全件取得し、areaプロパティの型（select/rich_text）に関わらず対応
-  const allResults = await queryDatabase(
-    process.env.NOTION_AREA_DB,
-    undefined,
-    [{ timestamp: 'last_edited_time', direction: 'descending' }]
-  );
+  // 投稿日（date、無ければ作成日時）の降順に並べる
+  const allResults = sortByPostDateDesc(await queryDatabase(process.env.NOTION_AREA_DB));
 
   console.log('[getAreaArticles] 全件取得数:', allResults.length);
   if (allResults.length > 0) {
@@ -558,14 +560,11 @@ function parseAkiyaArticle(page: any): AkiyaArticle {
 export async function getAkiyaArticles(): Promise<AkiyaArticle[]> {
   if (!process.env.NOTION_AKIYA_ARTICLES_DB) return [];
   // 全件取得し、published プロパティの有無に関わらず動作するよう JS 側で絞り込む
-  const results = await queryDatabase(
-    process.env.NOTION_AKIYA_ARTICLES_DB,
-    undefined,
-    [{ timestamp: 'last_edited_time', direction: 'descending' }]
-  );
-  return results
-    .filter((page: any) => page.properties['published']?.checkbox !== false)
-    .map((page: any) => parseAkiyaArticle(page));
+  // 投稿日（date、無ければ作成日時）の降順に並べる
+  const results = await queryDatabase(process.env.NOTION_AKIYA_ARTICLES_DB);
+  return sortByPostDateDesc(
+    results.filter((page: any) => page.properties['published']?.checkbox !== false)
+  ).map((page: any) => parseAkiyaArticle(page));
 }
 
 export async function getAkiyaArticleBySlug(slug: string): Promise<AkiyaArticle | null> {
