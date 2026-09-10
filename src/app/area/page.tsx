@@ -19,8 +19,20 @@ export const metadata: Metadata = {
   },
 };
 
+// 記事が無くても一覧に必ず表示するエリア（新規エリアの立ち上げ用）
+const ALWAYS_SHOW_AREAS = [{ slug: 'kyoto', name: '京都市' }];
+
+// 「毎日更新中」ラベルを付けるエリア
+const DAILY_UPDATE_SLUG = 'kyoto';
+
 export default async function AreaIndexPage() {
-  const areas = await getAreaList().catch(() => []);
+  const fetched = await getAreaList().catch(() => []);
+  const areas = [
+    ...fetched,
+    ...ALWAYS_SHOW_AREAS
+      .filter((a) => !fetched.some((f) => f.slug === a.slug))
+      .map((a) => ({ ...a, count: 0 })),
+  ];
 
   return (
     <div className="min-h-screen bg-[#F5F7F6] flex flex-col">
@@ -55,7 +67,7 @@ export default async function AreaIndexPage() {
                   href={`/area/${area.slug}`}
                   className="relative bg-white rounded-2xl shadow-sm p-8 block hover:shadow-md transition-shadow text-center"
                 >
-                  {area.slug === 'otsu' && (
+                  {area.slug === DAILY_UPDATE_SLUG && (
                     <span className="absolute top-3 right-3 bg-red-500 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-sm">毎日更新中</span>
                   )}
                   <h2 className="text-xl font-light text-[#1F2937] mb-2">{area.name}</h2>
@@ -63,7 +75,7 @@ export default async function AreaIndexPage() {
                     {area.name}の不動産・住まい情報
                   </p>
                   <span className="inline-block mt-4 text-[#2C5F6E] font-light text-sm">
-                    記事を見る（{area.count}件）→
+                    {area.count > 0 ? `記事を見る（${area.count}件）→` : '記事を見る →'}
                   </span>
                 </Link>
               ))}

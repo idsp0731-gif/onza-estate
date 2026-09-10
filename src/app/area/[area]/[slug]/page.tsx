@@ -10,6 +10,7 @@ const AREA_NAMES: Record<string, string> = {
   moriyama: '守山市',
   kusatsu: '草津市',
   otsu: '大津市',
+  kyoto: '京都市',
 };
 
 type Props = { params: Promise<{ area: string; slug: string }> };

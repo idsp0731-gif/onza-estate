@@ -26,6 +26,10 @@ const AREA_MAP: Record<string, AreaConfig> = {
     name: '大津市',
     description: '大津市の住宅購入・賃貸・エリア特徴など、地域に特化した不動産情報をお届けします。',
   },
+  kyoto: {
+    name: '京都市',
+    description: '京都市の住宅購入・賃貸・エリア特徴など、地域に特化した不動産情報をお届けします。',
+  },
 };
 
 // slug に対応する表示名・説明を解決する。

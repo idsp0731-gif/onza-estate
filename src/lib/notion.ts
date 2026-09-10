@@ -320,6 +320,7 @@ const AREA_SLUG_FALLBACK: Record<string, string> = {
   '守山': 'moriyama',
   '草津': 'kusatsu',
   '大津': 'otsu',
+  '京都': 'kyoto',
 };
 
 function readAreaName(page: any): string {
