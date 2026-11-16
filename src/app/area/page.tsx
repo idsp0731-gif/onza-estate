@@ -22,8 +22,8 @@ export const metadata: Metadata = {
 // 記事が無くても一覧に必ず表示するエリア（新規エリアの立ち上げ用）
 const ALWAYS_SHOW_AREAS = [{ slug: 'kyoto', name: '京都市' }];
 
-// 「毎日更新中」ラベルを付けるエリア
-const DAILY_UPDATE_SLUG = 'kyoto';
+// 「毎日更新中」ラベルを付けるエリア（空文字ならどのエリアにも付けない）
+const DAILY_UPDATE_SLUG = '';
 
 export default async function AreaIndexPage() {
   const fetched = await getAreaList().catch(() => []);
