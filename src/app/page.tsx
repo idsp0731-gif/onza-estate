@@ -17,6 +17,9 @@ import FloatingCta from '@/components/FloatingCta';
 import { getRentalProperties, getBlogPosts, getInvestmentProperties } from '@/lib/notion';
 import type { Property, BlogPost, InvestmentProperty } from '@/lib/notion';
 
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
+
 export default async function Home() {
   let rentals: Property[] = [];
   let articles: BlogPost[] = [];

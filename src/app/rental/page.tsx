@@ -8,6 +8,9 @@ import FloatingCta from '@/components/FloatingCta';
 import { getRentalProperties } from '@/lib/notion';
 import type { Property } from '@/lib/notion';
 
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
+
 export const metadata: Metadata = {
   title: '賃貸物件のご相談｜ONZA Estate',
   description:

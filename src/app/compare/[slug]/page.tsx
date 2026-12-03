@@ -4,7 +4,13 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getCompareArticleBySlug, getPageBlocks } from '@/lib/notion';
 
-export const revalidate = 60;
+// 記事本文は公開後ほぼ変わらないため7日キャッシュ（デプロイ時にはリセットされる）
+export const revalidate = 604800;
+
+// 記事は初回アクセス時に生成してキャッシュ（ISR）。空配列を返さないと毎回サーバー生成（ƒ Dynamic）になる。
+export async function generateStaticParams() {
+  return [];
+}
 
 type Props = { params: Promise<{ slug: string }> };
 
