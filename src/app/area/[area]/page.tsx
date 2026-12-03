@@ -4,7 +4,13 @@ import type { Metadata } from 'next';
 import { getAreaArticlesBySlug, getAreaList } from '@/lib/notion';
 import Footer from '@/components/Footer';
 
-export const revalidate = 60;
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
+
+// 記事は初回アクセス時に生成してキャッシュ（ISR）。空配列を返さないと毎回サーバー生成（ƒ Dynamic）になる。
+export async function generateStaticParams() {
+  return [];
+}
 
 type AreaConfig = {
   name: string;

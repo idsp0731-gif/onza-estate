@@ -4,7 +4,8 @@ import Footer from '@/components/Footer';
 import InvestmentSimulator from '@/components/InvestmentSimulator';
 import { getInvestmentPropertyBySlug } from '@/lib/notion';
 
-export const revalidate = 60;
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
 
 const FEATURED_SLUG = 'aqua-place-kyoto-nijojo-kita';
 

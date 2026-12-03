@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import Footer from '@/components/Footer';
 import { getAreaList } from '@/lib/notion';
 
-export const revalidate = 60;
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: 'エリア別 不動産・住まい情報｜ONZA Estate',

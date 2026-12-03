@@ -1,6 +1,9 @@
 import { MetadataRoute } from 'next';
 import { getBlogPosts, getInvestmentProperties } from '@/lib/notion';
 
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
+
 const SITE_URL = 'https://www.onza-estate.com';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

@@ -5,7 +5,13 @@ import type { Metadata } from 'next';
 import { getInvestmentPropertyBySlug, getPageBlocks } from '@/lib/notion';
 import InvestmentSimulator from '@/components/InvestmentSimulator';
 
-export const revalidate = 60;
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
+
+// 記事は初回アクセス時に生成してキャッシュ（ISR）。空配列を返さないと毎回サーバー生成（ƒ Dynamic）になる。
+export async function generateStaticParams() {
+  return [];
+}
 
 function parsePriceYen(raw: string): number {
   const m = raw.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*万/);

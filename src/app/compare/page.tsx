@@ -3,6 +3,9 @@ import type { Metadata } from 'next';
 import { getCompareArticles } from '@/lib/notion';
 import Footer from '@/components/Footer';
 
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
+
 export const metadata: Metadata = {
   title: '駅・エリア比較記事｜滋賀・京都の住まい比較｜ONZA Estate',
   description: '守山・草津・大津など滋賀県南部の駅・エリアを比較した不動産・住まい情報。',

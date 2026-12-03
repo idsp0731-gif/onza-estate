@@ -1,8 +1,12 @@
-import Image from 'next/image';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getBlogPosts } from '@/lib/notion';
 import Footer from '@/components/Footer';
+import BlogList, { BlogListView } from '@/components/BlogList';
+
+// 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: 'ブログ一覧｜ONZA Estate',
@@ -25,19 +29,10 @@ export const metadata: Metadata = {
   },
 };
 
-const CATEGORIES = ['市況ニュース', '賃貸物件情報'] as const;
-
-export default async function BlogListPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
-  const { category } = await searchParams;
-  const activeCategory = typeof category === 'string' && CATEGORIES.includes(category as typeof CATEGORIES[number])
-    ? category
-    : undefined;
-
-  const articles = await getBlogPosts(activeCategory).catch(() => []);
+// カテゴリ絞り込み（?category=）はブラウザ側の BlogList で行う。
+// ページ自体は全記事を載せた状態でキャッシュ配信する。
+export default async function BlogListPage() {
+  const articles = await getBlogPosts().catch(() => []);
 
   return (
     <div className="min-h-screen bg-[#F5F7F6] flex flex-col">
@@ -62,65 +57,9 @@ export default async function BlogListPage({
             </span>
           </div>
 
-          <div className="flex justify-center mb-8">
-            <div className="flex bg-white rounded-2xl shadow-sm p-1">
-              <Link
-                href="/blog"
-                className={`px-6 py-3 rounded-xl font-light text-sm transition-colors ${
-                  !activeCategory ? 'bg-[#2C5F6E] text-white' : 'text-[#6B7280] hover:text-[#1F2937]'
-                }`}
-              >
-                すべて
-              </Link>
-              {CATEGORIES.map((cat) => (
-                <Link
-                  key={cat}
-                  href={`/blog?category=${cat}`}
-                  className={`px-6 py-3 rounded-xl font-light text-sm transition-colors ${
-                    activeCategory === cat ? 'bg-[#2C5F6E] text-white' : 'text-[#6B7280] hover:text-[#1F2937]'
-                  }`}
-                >
-                  {cat}
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {articles.length === 0 ? (
-            <p className="text-center font-light text-[#6B7280]">記事がありません。</p>
-          ) : (
-            <div className="grid md:grid-cols-3 gap-6">
-              {articles.map((article) => (
-                <Link
-                  key={article.id}
-                  href={`/blog/${article.slug}`}
-                  className="bg-white rounded-2xl shadow-sm overflow-hidden block hover:shadow-md transition-shadow"
-                >
-                  <div className="relative aspect-[4/3] bg-gray-200">
-                    {article.thumbnail ? (
-                      <Image
-                        src={article.thumbnail}
-                        alt={article.title}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-gray-500">記事画像</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-6">
-                    <span className="inline-block bg-[#F5F7F6] text-[#2C5F6E] px-3 py-1 rounded-full text-sm font-light mb-3">
-                      {article.category}
-                    </span>
-                    <h2 className="font-light mb-2">{article.title}</h2>
-                    <p className="font-light text-[#6B7280] text-sm">{article.publishedAt}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+          <Suspense fallback={<BlogListView articles={articles} />}>
+            <BlogList articles={articles} />
+          </Suspense>
         </div>
       </main>
 

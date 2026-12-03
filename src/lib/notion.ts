@@ -49,6 +49,11 @@ export type BlogPost = {
   metadescription: string;
 };
 
+import { cache } from 'react';
+
+// キャッシュ時間は各ページの `export const revalidate` で管理する。
+// fetch 側に revalidate を付けると Vercel の Data Cache 経由の読み出し（Fast Origin Transfer 課金対象）が
+// 発生し、さらにページ側より短い値がページ全体の再生成間隔を上書きしてしまうため付けない。
 const NOTION_VERSION = '2022-06-28';
 
 async function queryDatabase(databaseId: string, filter?: object, sorts?: object[]): Promise<any[]> {
@@ -69,7 +74,6 @@ async function queryDatabase(databaseId: string, filter?: object, sorts?: object
         ...(cursor ? { start_cursor: cursor } : {}),
         page_size: 100,
       }),
-      next: { revalidate: 60 },
     });
 
     if (!res.ok) {
@@ -201,7 +205,6 @@ export async function getInvestmentPropertyById(id: string): Promise<InvestmentP
       Authorization: `Bearer ${process.env.NOTION_TOKEN}`,
       'Notion-Version': NOTION_VERSION,
     },
-    next: { revalidate: 60 },
   });
 
   if (!res.ok) return null;
@@ -210,7 +213,7 @@ export async function getInvestmentPropertyById(id: string): Promise<InvestmentP
   return parseInvestmentProperty(page);
 }
 
-export async function getInvestmentPropertyBySlug(slug: string): Promise<InvestmentProperty | null> {
+export const getInvestmentPropertyBySlug = cache(async (slug: string): Promise<InvestmentProperty | null> => {
   if (!process.env.NOTION_INVESTMENT_DB) return null;
 
   const results = await queryDatabase(process.env.NOTION_INVESTMENT_DB, {
@@ -222,7 +225,7 @@ export async function getInvestmentPropertyBySlug(slug: string): Promise<Investm
 
   // 旧URL（NotionページIDを使ったパス）との後方互換
   return getInvestmentPropertyById(slug);
-}
+});
 
 export async function getBlogPosts(category?: string): Promise<BlogPost[]> {
   if (!process.env.NOTION_BLOG_DB) return [];
@@ -241,7 +244,7 @@ export async function getBlogPosts(category?: string): Promise<BlogPost[]> {
   return results.map((page: any) => parseBlogPost(page));
 }
 
-export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+export const getBlogPostBySlug = cache(async (slug: string): Promise<BlogPost | null> => {
   if (!process.env.NOTION_BLOG_DB) return null;
 
   const results = await queryDatabase(process.env.NOTION_BLOG_DB, {
@@ -251,7 +254,7 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
 
   if (results.length === 0) return null;
   return parseBlogPost(results[0]);
-}
+});
 
 async function fetchBlockChildren(blockId: string): Promise<any[]> {
   const blocks: any[] = [];
@@ -267,7 +270,6 @@ async function fetchBlockChildren(blockId: string): Promise<any[]> {
         Authorization: `Bearer ${process.env.NOTION_TOKEN}`,
         'Notion-Version': NOTION_VERSION,
       },
-      next: { revalidate: 60 },
     });
 
     if (!res.ok) throw new Error(`Notion blocks API error ${res.status}`);
@@ -362,15 +364,20 @@ export type AreaSummary = {
   count: number;
 };
 
+// エリア記事DBの全件。1回の描画内（generateMetadata と本文など）では1度だけ取得して使い回す。
+const getAllAreaPages = cache(async (): Promise<any[]> => {
+  if (!process.env.NOTION_AREA_DB) return [];
+  return queryDatabase(process.env.NOTION_AREA_DB);
+});
+
 // エリア記事DBから、記事が存在するエリアの一覧を集約して返す。
 // 同じエリアは1つにまとめ、記事数を数える。slug が取れないエリアは除外。
 export async function getAreaList(): Promise<AreaSummary[]> {
   if (!process.env.NOTION_AREA_DB) return [];
 
-  const allResults = await queryDatabase(
-    process.env.NOTION_AREA_DB,
-    undefined,
-    [{ timestamp: 'last_edited_time', direction: 'descending' }]
+  // 従来どおり最終更新日時の降順で集約する（全件取得を共有するため並べ替えはJS側で行う）
+  const allResults = [...(await getAllAreaPages())].sort((a: any, b: any) =>
+    (b.last_edited_time ?? '').localeCompare(a.last_edited_time ?? '')
   );
 
   const map = new Map<string, AreaSummary>();
@@ -393,7 +400,7 @@ export async function getAreaList(): Promise<AreaSummary[]> {
 export async function getAreaArticlesBySlug(slug: string): Promise<AreaArticle[]> {
   if (!process.env.NOTION_AREA_DB) return [];
 
-  const allResults = await queryDatabase(process.env.NOTION_AREA_DB);
+  const allResults = await getAllAreaPages();
 
   return sortByPostDateDesc(allResults.filter((page: any) => readAreaSlug(page) === slug))
     .map((page: any) => parseAreaArticle(page));
@@ -430,7 +437,7 @@ export async function getAreaArticles(area?: string): Promise<AreaArticle[]> {
   return filtered.map((page: any) => parseAreaArticle(page));
 }
 
-export async function getAreaArticleBySlug(slug: string): Promise<AreaArticle | null> {
+export const getAreaArticleBySlug = cache(async (slug: string): Promise<AreaArticle | null> => {
   if (!process.env.NOTION_AREA_DB) return null;
 
   const results = await queryDatabase(process.env.NOTION_AREA_DB, {
@@ -440,7 +447,7 @@ export async function getAreaArticleBySlug(slug: string): Promise<AreaArticle | 
 
   if (results.length === 0) return null;
   return parseAreaArticle(results[0]);
-}
+});
 
 export type CompareArticle = {
   id: string;
@@ -471,7 +478,7 @@ export async function getCompareArticles(): Promise<CompareArticle[]> {
   return results.map((page: any) => parseCompareArticle(page));
 }
 
-export async function getCompareArticleBySlug(slug: string): Promise<CompareArticle | null> {
+export const getCompareArticleBySlug = cache(async (slug: string): Promise<CompareArticle | null> => {
   if (!process.env.NOTION_COMPARE_DB) return null;
 
   const results = await queryDatabase(process.env.NOTION_COMPARE_DB, {
@@ -481,7 +488,7 @@ export async function getCompareArticleBySlug(slug: string): Promise<CompareArti
 
   if (results.length === 0) return null;
   return parseCompareArticle(results[0]);
-}
+});
 
 export type InvestmentArticle = {
   id: string;
@@ -514,7 +521,7 @@ export async function getInvestmentArticles(): Promise<InvestmentArticle[]> {
   return results.map(parseInvestmentArticle);
 }
 
-export async function getInvestmentArticleBySlug(slug: string): Promise<InvestmentArticle | null> {
+export const getInvestmentArticleBySlug = cache(async (slug: string): Promise<InvestmentArticle | null> => {
   if (!process.env.NOTION_INVESTMENT_ARTICLES_DB) return null;
   const results = await queryDatabase(process.env.NOTION_INVESTMENT_ARTICLES_DB, {
     and: [
@@ -524,7 +531,7 @@ export async function getInvestmentArticleBySlug(slug: string): Promise<Investme
   });
   if (results.length === 0) return null;
   return parseInvestmentArticle(results[0]);
-}
+});
 
 export type AkiyaArticle = {
   id: string;
@@ -568,12 +575,23 @@ export async function getAkiyaArticles(): Promise<AkiyaArticle[]> {
   ).map((page: any) => parseAkiyaArticle(page));
 }
 
-export async function getAkiyaArticleBySlug(slug: string): Promise<AkiyaArticle | null> {
-  if (!process.env.NOTION_AKIYA_ARTICLES_DB) return null;
-  const results = await queryDatabase(process.env.NOTION_AKIYA_ARTICLES_DB);
+export const getAkiyaArticleBySlug = cache(async (slug: string): Promise<AkiyaArticle | null> => {
+  const dbId = process.env.NOTION_AKIYA_ARTICLES_DB;
+  if (!dbId) return null;
+
+  // まず slug で絞り込んで1件だけ取得する（全件取得を避ける）
+  try {
+    const hits = await queryDatabase(dbId, { property: 'slug', rich_text: { equals: slug } });
+    if (hits.length > 0) return parseAkiyaArticle(hits[0]);
+  } catch {
+    // slug プロパティが無い等で絞り込みに失敗した場合は、下の従来処理にフォールバック
+  }
+
+  // 見つからない場合（slug未設定でページIDをURLに使っている記事など）は従来どおり全件から探す
+  const results = await queryDatabase(dbId);
   const found = results.find((page: any) => {
     const s = page.properties['slug']?.rich_text?.[0]?.plain_text ?? page.id;
     return s === slug;
   });
   return found ? parseAkiyaArticle(found) : null;
-}
+});
