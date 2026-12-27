@@ -44,7 +44,9 @@ async function resolveAreaConfig(area: string): Promise<AreaConfig | null> {
   const mapped = AREA_MAP[area];
   if (mapped) return mapped;
 
-  const list = await getAreaList().catch(() => []);
+  // 取得に失敗したときは catch せずエラーにする（Next.js が直前の正常なページを出し続け、次のアクセスで再取得する）。
+  // ここで空データに置き換えると、その状態が次の更新まで（最大1日）キャッシュされてしまう。
+  const list = await getAreaList();
   const found = list.find((a) => a.slug === area);
   if (!found) return null;
   return {
@@ -81,7 +83,7 @@ export default async function AreaListPage({ params }: Props) {
   const config = await resolveAreaConfig(area);
   if (!config) notFound();
 
-  const articles = await getAreaArticlesBySlug(area).catch(() => []);
+  const articles = await getAreaArticlesBySlug(area);
 
   return (
     <div className="min-h-screen bg-[#F5F7F6] flex flex-col">

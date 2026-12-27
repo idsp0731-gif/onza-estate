@@ -15,12 +15,9 @@ export const metadata: Metadata = {
 export const revalidate = 86400;
 
 export default async function AkiyaArticlesPage() {
-  let articles: Awaited<ReturnType<typeof getAkiyaArticles>> = [];
-  try {
-    articles = await getAkiyaArticles();
-  } catch (e) {
-    console.error('Notion akiya fetch error:', e);
-  }
+  // 取得に失敗したときは catch せずエラーにする（Next.js が直前の正常なページを出し続け、次のアクセスで再取得する）。
+  // ここで空データに置き換えると、その状態が次の更新まで（最大1日）キャッシュされてしまう。
+  const articles = await getAkiyaArticles();
 
   return (
     <div className="min-h-screen">

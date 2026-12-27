@@ -32,7 +32,9 @@ export const metadata: Metadata = {
 // カテゴリ絞り込み（?category=）はブラウザ側の BlogList で行う。
 // ページ自体は全記事を載せた状態でキャッシュ配信する。
 export default async function BlogListPage() {
-  const articles = await getBlogPosts().catch(() => []);
+  // 取得に失敗したときは catch せずエラーにする（Next.js が直前の正常なページを出し続け、次のアクセスで再取得する）。
+  // ここで空データに置き換えると、その状態が次の更新まで（最大1日）キャッシュされてしまう。
+  const articles = await getBlogPosts();
 
   return (
     <div className="min-h-screen bg-[#F5F7F6] flex flex-col">
