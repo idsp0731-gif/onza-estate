@@ -21,7 +21,9 @@ export const metadata: Metadata = {
 };
 
 export default async function CompareListPage() {
-  const articles = await getCompareArticles().catch(() => []);
+  // 取得に失敗したときは catch せずエラーにする（Next.js が直前の正常なページを出し続け、次のアクセスで再取得する）。
+  // ここで空データに置き換えると、その状態が次の更新まで（最大1日）キャッシュされてしまう。
+  const articles = await getCompareArticles();
 
   return (
     <div className="min-h-screen bg-[#F5F7F6] flex flex-col">

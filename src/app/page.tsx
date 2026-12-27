@@ -15,33 +15,16 @@ import LineCtaBanner2 from '@/components/LineCtaBanner2';
 import Footer from '@/components/Footer';
 import FloatingCta from '@/components/FloatingCta';
 import { getRentalProperties, getBlogPosts, getInvestmentProperties } from '@/lib/notion';
-import type { Property, BlogPost, InvestmentProperty } from '@/lib/notion';
 
 // 一覧・物件情報は1日キャッシュ（新着記事は最大1日で反映）
 export const revalidate = 86400;
 
 export default async function Home() {
-  let rentals: Property[] = [];
-  let articles: BlogPost[] = [];
-  let investments: InvestmentProperty[] = [];
-
-  try {
-    rentals = await getRentalProperties();
-  } catch (e) {
-    console.error('Notion rental fetch error:', e);
-  }
-
-  try {
-    articles = await getBlogPosts();
-  } catch (e) {
-    console.error('Notion blog fetch error:', e);
-  }
-
-  try {
-    investments = await getInvestmentProperties();
-  } catch (e) {
-    console.error('Notion investment fetch error:', e);
-  }
+  // 取得に失敗したときは catch せずエラーにする（Next.js が直前の正常なページを出し続け、次のアクセスで再取得する）。
+  // ここで空データに置き換えると、その状態が次の更新まで（最大1日）キャッシュされてしまう。
+  const rentals = await getRentalProperties();
+  const articles = await getBlogPosts();
+  const investments = await getInvestmentProperties();
 
   return (
     <div className="min-h-screen">

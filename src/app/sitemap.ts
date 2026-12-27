@@ -7,8 +7,10 @@ export const revalidate = 86400;
 const SITE_URL = 'https://www.onza-estate.com';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await getBlogPosts().catch(() => []);
-  const investmentProperties = await getInvestmentProperties().catch(() => []);
+  // 取得に失敗したときは catch せずエラーにする（Next.js が直前の正常なページを出し続け、次のアクセスで再取得する）。
+  // ここで空データに置き換えると、その状態が次の更新まで（最大1日）キャッシュされてしまう。
+  const posts = await getBlogPosts();
+  const investmentProperties = await getInvestmentProperties();
 
   const blogEntries: MetadataRoute.Sitemap = posts.map((post) => ({
     url: `${SITE_URL}/blog/${post.slug}`,
